@@ -3,8 +3,10 @@ import { MediTrackLogo } from "./MediTrackLogo";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { NetworkStatusBanner } from "./NetworkStatusBanner";
 import { LanguageSelector } from "./LanguageSelector";
+import { PwaInstallCard } from "./PwaInstallCard";
 import { useLanguage } from "../i18n/LanguageContext";
 import { formatMedSequence } from "../utils/patientSequence";
+import { useAndroidBackNavigation } from "../utils/mobileNative";
 import { db } from "../firebase";
 import { doc, updateDoc, serverTimestamp, collection, onSnapshot, addDoc, deleteDoc } from "firebase/firestore";
 import {
@@ -1001,6 +1003,32 @@ export function DoctorPortal({
   const [editingMedicine, setEditingMedicine] = useState<MedicineItem | null>(null);
   const [activeMedicineMenuId, setActiveMedicineMenuId] = useState<string | null>(null);
 
+  // Native Android Hardware/Gesture Back Button Support
+  const hasDoctorOverlay =
+    isMobileDrawerOpen ||
+    isAddMedicineModalOpen ||
+    isEditProfileOpen ||
+    isHistoryOpen ||
+    showProfileDropdown ||
+    activeMedicineSearchIdx !== null ||
+    showDiagnosisDropdown;
+
+  useAndroidBackNavigation({
+    activeTab,
+    defaultTab: "dashboard",
+    onNavigateBackToDefault: () => setActiveTab("dashboard"),
+    hasOpenOverlay: hasDoctorOverlay,
+    onCloseTopOverlay: () => {
+      if (activeMedicineSearchIdx !== null) setActiveMedicineSearchIdx(null);
+      else if (showDiagnosisDropdown) setShowDiagnosisDropdown(false);
+      else if (isAddMedicineModalOpen) setIsAddMedicineModalOpen(false);
+      else if (isEditProfileOpen) setIsEditProfileOpen(false);
+      else if (isHistoryOpen) setIsHistoryOpen(false);
+      else if (showProfileDropdown) setShowProfileDropdown(false);
+      else if (isMobileDrawerOpen) setIsMobileDrawerOpen(false);
+    },
+  });
+
   const [medicineFormData, setMedicineFormData] = useState({
     name: "",
     category: "Analgesic",
@@ -1576,8 +1604,9 @@ export function DoctorPortal({
                 </nav>
               </div>
 
-              {/* Bottom Doctor Info & Logout */}
+                {/* Bottom Doctor Info & Logout */}
               <div className="p-4 border-t border-[#03231b] space-y-3 pb-safe">
+                <PwaInstallCard compact />
                 <div className="flex items-center gap-3 px-2">
                   <div className="w-10 h-10 rounded-full bg-[#064e3b] text-white font-extrabold text-xs flex items-center justify-center shadow-md">
                     {doctorInitials}
@@ -1611,11 +1640,11 @@ export function DoctorPortal({
       {/* 2. MAIN CONTENT AREA */}
       <main className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] overflow-y-auto pb-28 md:pb-6 w-full max-w-full overflow-x-hidden">
         {/* 1. MOBILE TOP HEADER (Black Header: Hamburger + Centered MEDITRACK + LanguageSelector) */}
-        <header className="md:hidden h-14 bg-black border-b border-neutral-900 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0 select-none shadow-md pt-standalone">
+        <header className="md:hidden min-h-[56px] bg-black border-b border-neutral-900 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0 select-none shadow-md pt-[env(safe-area-inset-top,0px)]">
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(true)}
-            className="p-2 -ml-2 text-white hover:text-emerald-400 active:bg-white/10 rounded-xl transition-colors cursor-pointer"
+            className="p-2 -ml-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:text-emerald-400 active:bg-white/10 rounded-xl transition-colors cursor-pointer touch-manipulation"
             aria-label="Open side menu panel"
           >
             <Menu size={24} className="stroke-[2.3]" />
@@ -1761,6 +1790,15 @@ export function DoctorPortal({
           </header>
 
         {/* 3. TAB WORKSPACES */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="w-full"
+          >
 
         {/* TAB A: CONSULTATION WORKSPACE (Clean, Dynamic Data & Optimized Layout) */}
         {activeTab === "consultation" && (
@@ -3436,6 +3474,9 @@ export function DoctorPortal({
                   </div>
                 </div>
 
+                {/* Android App Install / Standalone Status */}
+                <PwaInstallCard />
+
                 {/* Explicit Sign Out / Logout Button */}
                 <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <p className="text-xs text-slate-400 font-medium">{t("sessionActive")}</p>
@@ -3452,6 +3493,8 @@ export function DoctorPortal({
             </div>
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* EDIT PROFILE MODAL */}

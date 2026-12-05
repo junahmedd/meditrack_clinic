@@ -1,21 +1,24 @@
-// MediTrack Service Worker — Cache-first for assets, network-first for API
-const CACHE_NAME = 'meditrack-v1';
-const STATIC_ASSETS = [
+// MediTrack Production Service Worker — Offline-capable PWA shell & immutable asset caching
+const CACHE_NAME = 'meditrack-v2';
+const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/clinic_reception.jpg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/apple-touch-icon.png',
 ];
 
-// Install: pre-cache shell assets
+// Install: pre-cache core shell & icons
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
   );
   self.skipWaiting();
 });
 
-// Activate: clean old caches
+// Activate: clean old caches & take control immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -27,51 +30,70 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch: network-first for navigations and API, cache-first for static assets
+// Allow app to trigger immediate activation of new service worker
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+// Fetch strategy
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
-  // Skip non-GET requests
   if (request.method !== 'GET') return;
 
-  // Skip Firebase/Firestore/Auth API calls
+  const url = new URL(request.url);
+
+  // Never intercept Firebase / Auth / Google APIs (Firestore handles its own offline IndexedDB sync)
   if (
-    request.url.includes('firestore.googleapis.com') ||
-    request.url.includes('identitytoolkit.googleapis.com') ||
-    request.url.includes('securetoken.googleapis.com') ||
-    request.url.includes('firebase')
+    url.hostname.includes('firestore.googleapis.com') ||
+    url.hostname.includes('identitytoolkit.googleapis.com') ||
+    url.hostname.includes('securetoken.googleapis.com') ||
+    url.hostname.includes('firebase') ||
+    url.hostname.includes('googleapis.com') && url.pathname.includes('/v1')
   ) {
     return;
   }
 
-  // Network-first for navigation requests (HTML pages)
+  // Only handle same-origin or font/CDN static resources
+  if (url.origin !== self.location.origin && !url.hostname.includes('fonts.g')) {
+    return;
+  }
+
+  // Network-first for HTML navigation (keeps app up to date, falls back to cached shell offline)
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((r) => r || caches.match('/')))
+        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/')))
     );
     return;
   }
 
-  // Cache-first for static assets (JS, CSS, images, fonts)
+  // Cache-first for static assets (Vite hashed JS/CSS, fonts, PNG/JPG/SVG icons)
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
-        // Cache successful responses for assets
-        if (response.ok && (
-          request.url.endsWith('.js') ||
-          request.url.endsWith('.css') ||
-          request.url.endsWith('.woff2') ||
-          request.url.endsWith('.png') ||
-          request.url.endsWith('.jpg') ||
-          request.url.endsWith('.svg')
-        )) {
+        if (
+          response &&
+          response.ok &&
+          (url.pathname.startsWith('/assets/') ||
+            url.pathname.startsWith('/icons/') ||
+            url.pathname.endsWith('.js') ||
+            url.pathname.endsWith('.css') ||
+            url.pathname.endsWith('.woff2') ||
+            url.pathname.endsWith('.png') ||
+            url.pathname.endsWith('.jpg') ||
+            url.pathname.endsWith('.svg'))
+        ) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
         }

@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "motion/react";
 import {
   LayoutDashboard,
   Calendar,
@@ -8,6 +9,7 @@ import {
   User,
   Menu,
 } from "lucide-react";
+import { triggerHaptic } from "../utils/mobileNative";
 
 interface MobileBottomNavProps {
   role: "doctor" | "receptionist" | "admin";
@@ -44,8 +46,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   }) => (
     <button
       type="button"
-      onClick={onClick}
-      className={`flex flex-col items-center justify-center flex-1 h-full py-1.5 gap-0.5 cursor-pointer relative transition-all duration-200 active:scale-90 ${
+      onClick={() => {
+        triggerHaptic(8);
+        onClick();
+      }}
+      className={`flex flex-col items-center justify-center flex-1 min-h-[48px] h-full py-1.5 gap-0.5 cursor-pointer relative transition-all duration-150 active:scale-90 touch-manipulation ${
         isActive
           ? "text-[#00d26a]"
           : "text-neutral-500 hover:text-neutral-300"
@@ -73,7 +78,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       </span>
       {/* Active indicator dot */}
       {isActive && (
-        <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#00d26a] shadow-[0_0_6px_rgba(0,210,106,0.6)]" />
+        <motion.span
+          layoutId={`bottom-nav-dot-${role}`}
+          transition={{ type: "spring", stiffness: 500, damping: 35 }}
+          className="absolute bottom-1 w-1.5 h-1 rounded-full bg-[#00d26a] shadow-[0_0_6px_rgba(0,210,106,0.6)]"
+        />
       )}
     </button>
   );
@@ -120,8 +129,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => setActiveTab(tab3.tab)}
           icon={tab3.icon}
           label={tab3.label}
-          badge={role === "receptionist" ? pendingBillingCount : undefined}
-          badgeColor="bg-amber-400"
+          badge={role === "receptionist" ? pendingBillingCount : waitingCount}
+          badgeColor={role === "receptionist" ? "bg-amber-400" : "bg-[#00d26a]"}
         />
 
         {/* Tab 4: Profile */}
@@ -135,8 +144,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         {/* Tab 5: Side Panel */}
         <button
           type="button"
-          onClick={() => onOpenSidePanel?.()}
-          className="flex flex-col items-center justify-center flex-1 h-full py-1.5 gap-0.5 cursor-pointer text-neutral-500 hover:text-neutral-300 transition-all duration-200 active:scale-90"
+          onClick={() => {
+            triggerHaptic(8);
+            onOpenSidePanel?.();
+          }}
+          className="flex flex-col items-center justify-center flex-1 min-h-[48px] h-full py-1.5 gap-0.5 cursor-pointer text-neutral-500 hover:text-neutral-300 transition-all duration-150 active:scale-90 touch-manipulation"
           aria-label="Open side menu panel"
         >
           <Menu size={21} className="stroke-[1.7]" />

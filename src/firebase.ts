@@ -7,10 +7,16 @@ import { doc, getDocFromServer } from 'firebase/firestore';
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Helper to detect if IndexedDB and persistent cache are fully functional
+// Helper to detect if IndexedDB and persistent cache are safely available
 function isPersistenceSupported() {
-  // Always return false in dev/preview environment to prevent IndexedDB lock/storage deadlocks and endless loading screens.
-  return false;
+  try {
+    if (typeof window === 'undefined' || !('indexedDB' in window)) return false;
+    // Avoid IndexedDB locks inside cross-origin iframes (e.g. embedded previews)
+    if (window.self !== window.top) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Initialize Firestore with robust local persistent IndexedDB cache, with safe fallback for iframes/sandboxes

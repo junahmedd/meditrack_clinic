@@ -8,7 +8,9 @@ import { AnalogClockPicker } from "./AnalogClockPicker";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { NetworkStatusBanner } from "./NetworkStatusBanner";
 import { LanguageSelector } from "./LanguageSelector";
+import { PwaInstallCard } from "./PwaInstallCard";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAndroidBackNavigation } from "../utils/mobileNative";
 import {
   LayoutDashboard,
   Calendar,
@@ -1075,6 +1077,48 @@ export const ReceptionistPortal: React.FC<ReceptionistPortalProps> = ({
 
   // Appointment Edit State
   const [editingAppointment, setEditingAppointment] = useState<AppointmentItem | null>(null);
+
+  // Native Android Hardware/Gesture Back Button Support
+  const hasReceptionistOverlay =
+    isMobileDrawerOpen ||
+    isNewAptModalOpen ||
+    isAddQueueModalOpen ||
+    isNewPaymentModalOpen ||
+    isEditProfileOpen ||
+    isEditClinicModalOpen ||
+    isEditHoursModalOpen ||
+    isManageUsersModalOpen ||
+    isEditFeesModalOpen ||
+    !!viewAptDetail ||
+    !!deleteConfirmAppointment ||
+    !!editingPatient ||
+    !!viewingPatient ||
+    !!editingAppointment ||
+    isProfileMenuOpen;
+
+  useAndroidBackNavigation({
+    activeTab,
+    defaultTab: "dashboard",
+    onNavigateBackToDefault: () => setActiveTab("dashboard"),
+    hasOpenOverlay: hasReceptionistOverlay,
+    onCloseTopOverlay: () => {
+      if (deleteConfirmAppointment) setDeleteConfirmAppointment(null);
+      else if (viewAptDetail) setViewAptDetail(null);
+      else if (editingAppointment) setEditingAppointment(null);
+      else if (editingPatient) setEditingPatient(null);
+      else if (viewingPatient) setViewingPatient(null);
+      else if (isNewAptModalOpen) setIsNewAptModalOpen(false);
+      else if (isAddQueueModalOpen) setIsAddQueueModalOpen(false);
+      else if (isNewPaymentModalOpen) setIsNewPaymentModalOpen(false);
+      else if (isEditProfileOpen) setIsEditProfileOpen(false);
+      else if (isEditClinicModalOpen) setIsEditClinicModalOpen(false);
+      else if (isEditHoursModalOpen) setIsEditHoursModalOpen(false);
+      else if (isManageUsersModalOpen) setIsManageUsersModalOpen(false);
+      else if (isEditFeesModalOpen) setIsEditFeesModalOpen(false);
+      else if (isProfileMenuOpen) setIsProfileMenuOpen(false);
+      else if (isMobileDrawerOpen) setIsMobileDrawerOpen(false);
+    },
+  });
   const [editAptName, setEditAptName] = useState("");
   const [editAptPhone, setEditAptPhone] = useState("");
   const [editAptDoctor, setEditAptDoctor] = useState(assignedDoctorName);
@@ -2155,6 +2199,7 @@ export const ReceptionistPortal: React.FC<ReceptionistPortalProps> = ({
 
               {/* Bottom Receptionist Info & Logout */}
               <div className="p-4 border-t border-[#03231b] space-y-3 pb-safe">
+                <PwaInstallCard compact />
                 <div className="flex items-center gap-3 px-2">
                   <div className="w-10 h-10 rounded-full bg-slate-800 text-white font-black text-xs flex items-center justify-center">
                     {receptionistInitials}
@@ -2186,11 +2231,11 @@ export const ReceptionistPortal: React.FC<ReceptionistPortalProps> = ({
       {/* 2. MAIN CONTENT AREA */}
       <main className="flex-1 flex flex-col min-w-0 bg-[#fafbfc] overflow-y-auto pb-28 md:pb-6 w-full max-w-full overflow-x-hidden">
         {/* 1. MOBILE TOP HEADER (Black Header: Hamburger + Centered MEDITRACK + LanguageSelector) */}
-        <header className="md:hidden h-14 bg-black border-b border-neutral-900 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0 select-none shadow-md pt-standalone">
+        <header className="md:hidden min-h-[56px] bg-black border-b border-neutral-900 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0 select-none shadow-md pt-[env(safe-area-inset-top,0px)]">
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(true)}
-            className="p-2 -ml-2 text-white hover:text-emerald-400 active:bg-white/10 rounded-xl transition-colors cursor-pointer"
+            className="p-2 -ml-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:text-emerald-400 active:bg-white/10 rounded-xl transition-colors cursor-pointer touch-manipulation"
             aria-label="Open side menu panel"
           >
             <Menu size={24} className="stroke-[2.3]" />
@@ -2313,6 +2358,15 @@ export const ReceptionistPortal: React.FC<ReceptionistPortalProps> = ({
 
         {/* WORKSPACE CONTENT BASED ON ACTIVE TAB */}
         <div className={`max-w-7xl mx-auto w-full space-y-6 ${activeTab === "dashboard" ? "p-3.5 sm:p-6 md:p-8" : "p-3.5 sm:p-6 md:p-8 pt-4 sm:pt-6"}`}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="space-y-6"
+            >
           {/* ========================================================================= */}
           {/* TAB 1: DASHBOARD (Overview with 4 Stat Cards + Charts + Insights)          */}
           {/* ========================================================================= */}
@@ -3803,6 +3857,11 @@ export const ReceptionistPortal: React.FC<ReceptionistPortalProps> = ({
                       <p className="text-sm font-mono font-black text-[#065f46]">{clinicInfo?.id || currentUserProfile?.clinicId || "—"}</p>
                     </div>
 
+                    {/* Android App Install / Standalone Status */}
+                    <div className="sm:col-span-2">
+                      <PwaInstallCard />
+                    </div>
+
                     {/* Explicit Sign Out / Logout Button */}
                     <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 sm:col-span-2">
                       <p className="text-xs text-slate-400 font-medium">{t("sessionActive")}</p>
@@ -3820,6 +3879,8 @@ export const ReceptionistPortal: React.FC<ReceptionistPortalProps> = ({
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
 

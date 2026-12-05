@@ -6,21 +6,94 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#070d18" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MediTrack" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/jpeg" href="/clinic_reception.jpg" />
-    <link rel="apple-touch-icon" href="/clinic_reception.jpg" />
-    <title>MediTrack — Production Clinic SaaS</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>MediTrack — Clinical Operating System</title>
+    <style>
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: #031d16;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.25s ease-out;
+      }
+      #app-splash .splash-badge {
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #00d26a, #047857);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 16px 40px rgba(0, 210, 106, 0.25);
+        margin-bottom: 14px;
+      }
+      #app-splash .splash-title {
+        color: #ffffff;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 20px;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+      }
+      #app-splash .splash-sub {
+        color: #34d399;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        margin-top: 4px;
+      }
+    </style>
   </head>
-  <body class="bg-[#070d18] text-slate-800 antialiased select-none overflow-x-hidden">
+  <body class="bg-[#031d16] text-slate-800 antialiased select-none overflow-x-hidden">
+    <div id="app-splash" aria-hidden="true">
+      <div class="splash-badge">
+        <svg viewBox="0 0 36 36" width="38" height="38" fill="none">
+          <rect x="14" y="5" width="8" height="26" rx="2" fill="#ffffff" />
+          <rect x="5" y="14" width="26" height="8" rx="2" fill="#ffffff" />
+        </svg>
+      </div>
+      <div class="splash-title">MEDITRACK</div>
+      <div class="splash-sub">CLINICAL OPERATING SYSTEM</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        requestAnimationFrame(function() {
+          var splash = document.getElementById('app-splash');
+          if (splash) {
+            setTimeout(function() {
+              splash.style.opacity = '0';
+              setTimeout(function() { splash.remove(); }, 260);
+            }, 180);
+          }
+        });
+      });
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js').catch(function() {});
+          navigator.serviceWorker.register('/sw.js').then(function(reg) {
+            reg.addEventListener('updatefound', function() {
+              var newWorker = reg.installing;
+              if (newWorker) {
+                newWorker.addEventListener('statechange', function() {
+                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    newWorker.postMessage({ type: 'SKIP_WAITING' });
+                  }
+                });
+              }
+            });
+          }).catch(function() {});
         });
       }
     </script>

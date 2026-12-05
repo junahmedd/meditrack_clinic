@@ -1,18 +1,54 @@
 {
+  "id": "/",
   "short_name": "MediTrack",
-  "name": "MediTrack SaaS — Clinic & Pharmacy Management Platform",
+  "name": "MediTrack — Clinical Operating System",
+  "description": "Real-time Clinic OPD Queue, Appointments, Prescriptions, Pharmacy & POS Billing",
   "icons": [
     {
-      "src": "/clinic_reception.jpg",
-      "type": "image/jpeg",
+      "src": "/icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
-  "start_url": "/",
-  "background_color": "#070d18",
-  "theme_color": "#070d18",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "background_color": "#031d16",
+  "theme_color": "#000000",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "categories": ["medical", "health", "business", "productivity"]
+  "categories": ["medical", "health", "business", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Appointments",
+      "short_name": "Appointments",
+      "url": "/?tab=appointments",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Consultation",
+      "short_name": "Consult",
+      "url": "/?tab=consultation",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Billing & POS",
+      "short_name": "Billing",
+      "url": "/?tab=billing",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }
